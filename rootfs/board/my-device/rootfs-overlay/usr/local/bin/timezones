@@ -1,0 +1,48 @@
+#!/bin/sh
+# timezones: time zone list and setting, for EmulationStation's TIMEZONE menu (it runs this script,
+# as ArkOS does) and for System Settings.
+#   timezones available                 comma-separated zones (Africa/Abidjan,...,UTC)
+#   timezones current                   the zone in use
+#   timezones set <Area/City>           root (doas): use it now and on every boot
+#   timezones settime "YYYY-MM-DD HH:MM" root (doas): set the clock, in local time, and the RTC
+#   timezones apply                     root, at boot (S01clock): re-link /etc/localtime
+#   timezones setrepo                   nothing to do here (ArkOS picks a download mirror)
+# The choice lives on HOME, because an OS update replaces /etc and would reset it to UTC.
+Z=/usr/share/zoneinfo
+SAVED=/home/player/.config/fakers36s/timezone
+
+valid() {
+    case $1 in '' | /* | *..* | *[!A-Za-z0-9/_+-]*) return 1 ;; esac
+    [ -f "$Z/$1" ]
+}
+link() { ln -sf "$Z/$1" /etc/localtime && echo "$1" > /etc/timezone; }
+
+case $1 in
+available)
+    cd "$Z" 2>/dev/null || exit 0
+    { find Africa America Antarctica Asia Atlantic Australia Europe Indian Pacific -type f 2>/dev/null; echo UTC; } \
+        | sort | tr '\n' ',' | sed 's/,$//'
+    ;;
+current)
+    z=$(readlink /etc/localtime 2>/dev/null | sed "s|.*zoneinfo/||")
+    echo "${z:-UTC}"
+    ;;
+set)
+    valid "$2" || { echo "timezones: unknown zone '$2'" >&2; exit 1; }
+    link "$2" || exit 1
+    mkdir -p "${SAVED%/*}" && echo "$2" > "$SAVED"
+    ;;
+settime)
+    case $2 in [0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]\ [0-2][0-9]:[0-5][0-9]) ;; *)
+        echo "timezones: settime wants \"YYYY-MM-DD HH:MM\"" >&2; exit 1 ;; esac
+    date -s "$2:00" > /dev/null && hwclock -w -u
+    ;;
+apply)
+    [ -f "$SAVED" ] || exit 0
+    read -r z < "$SAVED"
+    valid "$z" && link "$z"
+    ;;
+setrepo) ;;
+*)  echo "usage: timezones available|current|set <zone>|settime \"YYYY-MM-DD HH:MM\"|apply" >&2; exit 1 ;;
+esac
+exit 0

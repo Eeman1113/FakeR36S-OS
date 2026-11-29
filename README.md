@@ -39,6 +39,8 @@ through <a href="https://github.com/Eeman1113/FakeR36S-Ocarina">FakeR36S-Ocarina
   storage, temperature, with graphs
 - **Screen Time** (in Tools): how long you played each game, per day, per week and hour by hour, laid
   out like Screen Time on a Mac, with box art in the Most Used list
+- **Date and time**: the battery-backed clock is set once from a computer; time zone (ES menu or
+  System Settings, kept across updates) and minute or hour corrections right on the console
 - **No headphone pops or volume spikes**: the codec stays powered, and speaker / headphones keep
   separate volumes with a fade-in on switch
 - **Automatic battery saver**: 8/16-bit systems run with the CPU capped at 816 MHz (full speed there, less power);

@@ -1267,3 +1267,11 @@ Celeste got a lot further today. With EmulationStation out of the way it had 457
 
 So the swap grows. zram goes from 256 to 512 MB. That number is only a cap, real RAM is used just for what's stored, compressed, so nothing is reserved up front. On top of that there's an optional swap file on the card, at a lower priority so zram always fills first. It only exists if a little flag file asks for it (.config/fakers36s/swapfile, holding the size in MB). It's created once at boot, and removed again if the flag goes away, so nobody else pays for Celeste's appetite.
 
+#### timezone · Mumbai time, and the clock from the console
+
+*Eeman1113* · timezones, emulationstation-fcamod 0007, system-settings, S01clock, fr-playtime, screentime
+
+With the clock finally set, the console showed it 5 and a half hours behind, and EmulationStation's TIMEZONE list was empty. The time zone database was there all along. ES builds that list by running an ArkOS script called timezones, which this OS never had, and saving ran "sudo", which doesn't exist here either.
+
+So now there's a timezones script: it lists the zones, and through doas it sets the zone and the clock. ES's TIMEZONE menu works with a small patch that swaps sudo for it. System Settings got a Date and Time section too: the live clock, a Region and City picker (Asia, then Kolkata, instead of scrolling through 489 zones), and buttons to nudge the clock by a minute or an hour, which also saves it to the RTC. The choice is kept on the card, because an OS update replaces /etc and would quietly put everything back to UTC. Screen Time and the play time counter follow the system time zone now, instead of their own offset file.
+

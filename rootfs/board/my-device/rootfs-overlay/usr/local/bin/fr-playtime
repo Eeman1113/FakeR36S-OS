@@ -11,8 +11,8 @@
 #
 # HOME/.config/fakers36s/playtime.tsv, one line per local hour and game, tab separated:
 #   <local hour: seconds since 1970 in local time, a multiple of 3600>  <seconds played>  <system/rom file>
-# Local time is the RTC (UTC, kept by the battery) plus tz_offset_min from clock.conf; S01clock sets
-# the RTC and shifts these hours when the clock is corrected.
+# Local time follows the system time zone (timezones set, from ES or System Settings); S01clock sets
+# the RTC from a computer and moves hours recorded before the clock was ever set.
 NOW=/dev/shm/fr-nowplaying
 CFG=/home/player/.config/fakers36s
 DB=$CFG/playtime.tsv
@@ -38,7 +38,7 @@ esac
 # flush: add what has piled up to the current local hour of the game that is playing
 flush() {
     [ -n "$cur" ] && [ "$pending" -gt 0 ] || return 0
-    tz=$(sed -n 's/^tz_offset_min=//p' "$CFG/clock.conf" 2>/dev/null)
+    tz=$(date +%z | awk '{ s = substr($0, 1, 1) == "-" ? -1 : 1; print s * (substr($0, 2, 2) * 60 + substr($0, 4, 2)) }')
     hour=$(( ($(date +%s) + ${tz:-0} * 60) / 3600 * 3600 ))
     mkdir -p "$CFG"; [ -f "$DB" ] || : > "$DB"
     awk -F'\t' -v OFS='\t' -v h="$hour" -v r="$rel" -v d="$pending" '

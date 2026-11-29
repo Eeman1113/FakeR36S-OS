@@ -1,0 +1,18 @@
+From: Eeman1113 <eeman.majumder@gmail.com>
+Subject: [PATCH] Set the time zone through doas and the timezones script
+
+The TIMEZONE menu linked /etc/localtime with "sudo ln -sf", and there is no sudo
+here. /usr/local/bin/timezones does the link as root through doas and keeps the
+choice on HOME, so an OS update does not reset it.
+---
+--- a/es-app/src/guis/GuiMenu.cpp
++++ b/es-app/src/guis/GuiMenu.cpp
+@@ -1717,7 +1717,7 @@
+ 	s->addSaveFunc([es_timezones, this] {
+ 		if (es_timezones->changed()) {
+ 			std::string selectedTimezone = es_timezones->getSelected();
+-			runSystemCommand("sudo ln -sf /usr/share/zoneinfo/" + selectedTimezone + " /etc/localtime", "", nullptr);
++			runSystemCommand("doas /usr/local/bin/timezones set '" + selectedTimezone + "'", "", nullptr);
+ 			std::string setRepo = std::string(getShOutput(R"(/usr/local/bin/timezones setrepo)"));
+ 			if (!setRepo.empty())
+ 			  mWindow->displayNotificationMessage(setRepo);

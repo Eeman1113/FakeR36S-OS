@@ -4,6 +4,10 @@
 #include "imgui_impl_sdlrenderer2.h"
 #include <fstream>
 #include <vector>
+#include <string>
+#include <cstdio>
+#include <cstdlib>
+#include <ctime>
 #include <fcntl.h>
 #include <unistd.h>
 #include <alsa/asoundlib.h>
@@ -111,6 +115,59 @@ void set_alsa_mute(bool mute) {
 
 
 
+// ------------------------------------------------------------ date & time ---
+// /usr/local/bin/timezones lists the zones and, through doas, sets the zone (kept on HOME so an
+// OS update does not reset it) and the clock (system time and the battery-backed RTC).
+static std::string sh_out(const char* cmd) {
+    std::string out;
+    if (FILE* p = popen(cmd, "r")) {
+        char buf[4096]; size_t n;
+        while ((n = fread(buf, 1, sizeof buf, p)) > 0) out.append(buf, n);
+        pclose(p);
+    }
+    while (!out.empty() && (out.back() == '\n' || out.back() == ' ')) out.pop_back();
+    return out;
+}
+
+struct Zones {
+    std::vector<std::string> regions;                  // Africa, America, ..., UTC
+    std::vector<std::vector<std::string>> cities;      // per region: Abidjan, ... ("" for UTC)
+    int region = 0, city = 0;
+
+    void load() {
+        regions.clear(); cities.clear();
+        std::string all = sh_out("/usr/local/bin/timezones available"), cur = sh_out("/usr/local/bin/timezones current");
+        size_t pos = 0;
+        while (pos <= all.size() && !all.empty()) {
+            size_t c = all.find(',', pos); if (c == std::string::npos) c = all.size();
+            std::string z = all.substr(pos, c - pos); pos = c + 1;
+            if (z.empty()) continue;
+            size_t sl = z.find('/');
+            std::string r = sl == std::string::npos ? z : z.substr(0, sl), ci = sl == std::string::npos ? "" : z.substr(sl + 1);
+            if (regions.empty() || regions.back() != r) { regions.push_back(r); cities.push_back({}); }
+            cities.back().push_back(ci);
+            if (z == cur) { region = (int)regions.size() - 1; city = (int)cities.back().size() - 1; }
+        }
+    }
+    std::string name(int r, int c) const {
+        return cities[r][c].empty() ? regions[r] : regions[r] + "/" + cities[r][c];
+    }
+    void apply() {
+        std::string cmd = "doas /usr/local/bin/timezones set '" + name(region, city) + "'";
+        system(cmd.c_str());
+        tzset();   // re-read /etc/localtime so the clock shown here follows at once
+    }
+};
+
+// move the clock by `delta` seconds (minutes granularity, like any clock setting)
+static void shift_clock(long delta) {
+    time_t t = time(nullptr) + delta;
+    struct tm lt; localtime_r(&t, &lt);
+    char when[32]; strftime(when, sizeof when, "%Y-%m-%d %H:%M", &lt);
+    std::string cmd = std::string("doas /usr/local/bin/timezones settime '") + when + "'";
+    system(cmd.c_str());
+}
+
 void section_headear(const char* text) {
     float windowWidth = ImGui::GetWindowSize().x;
     float textWidth = ImGui::CalcTextSize(text).x;
@@ -156,13 +213,15 @@ int main(int argc, char* argv[]) {
     int display_brightness = get_brightness();
     int current_volume = get_alsa_volume();
     bool current_mute = get_alsa_mute();
+    Zones zones; zones.load();
 
 
     bool running = true;
     while (running) {
         SDL_Event event;
 
-        if (SDL_WaitEvent(&event)) {
+        // wake twice a second even without input, so the clock on screen keeps ticking
+        if (SDL_WaitEventTimeout(&event, 500)) {
             do {
                 ImGui_ImplSDL2_ProcessEvent(&event);
                 if (event.type == SDL_QUIT) {
@@ -205,8 +264,39 @@ int main(int argc, char* argv[]) {
             set_alsa_mute(current_mute);
         }
 
-        // FakeR36S-OS: removed the unimplemented "System Settings", "Input Settings" and
-        // "Date/Time" placeholder buttons (they had no code behind them upstream yet).
+        section_headear("Date & Time");
+        {
+            time_t now = time(nullptr); struct tm lt; localtime_r(&now, &lt);
+            char buf[64]; strftime(buf, sizeof buf, "%A %d %B %Y, %H:%M:%S", &lt);
+            ImGui::Text("%s", buf);
+        }
+        if (!zones.regions.empty()) {
+            if (ImGui::BeginCombo("Region", zones.regions[zones.region].c_str())) {
+                for (int i = 0; i < (int)zones.regions.size(); ++i)
+                    if (ImGui::Selectable(zones.regions[i].c_str(), i == zones.region)) {
+                        if (i != zones.region) { zones.region = i; zones.city = 0; zones.apply(); }
+                    }
+                ImGui::EndCombo();
+            }
+            const auto& cs = zones.cities[zones.region];
+            if (!cs[0].empty() && ImGui::BeginCombo("City", cs[zones.city].c_str())) {
+                for (int i = 0; i < (int)cs.size(); ++i)
+                    if (ImGui::Selectable(cs[i].c_str(), i == zones.city)) {
+                        if (i != zones.city) { zones.city = i; zones.apply(); }
+                    }
+                ImGui::EndCombo();
+            }
+        } else {
+            ImGui::TextDisabled("no time zone data");
+        }
+        ImGui::Text("Correct the clock:");
+        if (ImGui::Button("-1 h")) shift_clock(-3600);
+        ImGui::SameLine(); if (ImGui::Button("-1 min")) shift_clock(-60);
+        ImGui::SameLine(); if (ImGui::Button("+1 min")) shift_clock(60);
+        ImGui::SameLine(); if (ImGui::Button("+1 h")) shift_clock(3600);
+
+        // FakeR36S-OS: removed the unimplemented "System Settings" and "Input Settings"
+        // placeholder buttons (they had no code behind them upstream yet).
         ImGui::Spacing();
         if (ImGui::Button("Exit Application")) {
             running = false;

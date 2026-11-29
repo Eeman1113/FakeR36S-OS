@@ -150,11 +150,10 @@ static void resolve_games() {
 
 static time_t db_mtime = 0;
 static void load() {
+    // local time is the system time zone (set in ES or System Settings, see /usr/local/bin/timezones)
+    time_t now = time(nullptr); struct tm lt; localtime_r(&now, &lt);
+    tz_min = (int)(lt.tm_gmtoff / 60);
     std::string s;
-    if (read_file(HOME + "/.config/fakers36s/clock.conf", s)) {
-        size_t p = s.find("tz_offset_min=");
-        if (p != std::string::npos) tz_min = atoi(s.c_str() + p + 14);
-    }
     std::string path = HOME + "/.config/fakers36s/playtime.tsv";
     struct stat st;
     if (stat(path.c_str(), &st) == 0) db_mtime = st.st_mtime;
