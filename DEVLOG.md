@@ -1248,3 +1248,14 @@ While playing on the charger there was never a charging icon, and EmulationStati
 *Eeman1113* · fr-battery
 
 The board has two LEDs I can drive, a blue one and a red one, and so far blue only meant "sleeping". Now the battery watcher uses them for charge too: red while charging, blue once it's full on the charger, and a red heartbeat pulse at 10% or less on battery. Sleeping keeps its blue, so sleeping while charging shows both. Off while playing on battery, like before.
+
+#### screentime · Screen Time for games
+
+*Eeman1113* · fr-playtime, S96playtime, S01clock, fr-launch, fr-port, rootfs/package/screentime, tools/Screen Time.sh
+
+I wanted to see how much I actually play, so the console has its own Screen Time now, laid out like the one on my Mac: the day's total, the week as bars with an average line, the day hour by hour, the top categories (Nintendo, Ports, Sega, Sony, Arcade) and a Most Used list with box art. Left and right go back through the days, X or Y flips the list between games and categories.
+
+Counting is a small daemon. fr-launch and fr-port say which game started, and every 5 seconds the daemon checks it's still running and adds the time to that game's hour. It writes every 30 seconds, so a dead battery loses half a minute at most. Ports like Celeste hand off to appd and their launcher dies right away, so the daemon also counts while appd's app group is busy. Time with the screen asleep doesn't count.
+
+The surprise was the clock. I thought this board had no RTC because every log said 1970. It does have one, it runs on the battery, and it had been ticking since July. Nobody had ever set it. Now a set-clock file written from the computer sets it once at boot (and hwclock keeps it), and any play time logged before that gets moved onto the right days.
+

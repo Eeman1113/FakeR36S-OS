@@ -37,6 +37,8 @@ through <a href="https://github.com/Eeman1113/FakeR36S-Ocarina">FakeR36S-Ocarina
   **1.2 GHz performance mode** (the vendor's own max_freq)
 - **System Dashboard**: live CPU per core, frequency, battery voltage/current/charge, memory, zram,
   storage, temperature, with graphs
+- **Screen Time** (in Tools): how long you played each game, per day, per week and hour by hour, laid
+  out like Screen Time on a Mac, with box art in the Most Used list
 - **No headphone pops or volume spikes**: the codec stays powered, and speaker / headphones keep
   separate volumes with a fade-in on switch
 - **Automatic battery saver**: 8/16-bit systems run with the CPU capped at 816 MHz (full speed there, less power);

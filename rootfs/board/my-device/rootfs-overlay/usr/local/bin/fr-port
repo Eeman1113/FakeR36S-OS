@@ -2,6 +2,9 @@
 # fr-port <launcher.sh>: run a port from EmulationStation at full CPU speed (ports are
 # heavier than most emulators), logging to ~/.config/fakers36s/port.log.
 doas /usr/local/bin/cpuprofile normal 2>/dev/null
+fr-playtime begin $$ "$1"   # screen time; ports that hand off to appd keep counting after we're gone
 sh "$1" >> /home/player/.config/fakers36s/port.log 2>&1
 rc=$?
+# a port that handed off to appd is still running: the playtime daemon ends it when appd's app group empties
+doas /usr/local/bin/appctl status 2>/dev/null | grep -q 'application cgroup: populated' || fr-playtime end
 exit $rc

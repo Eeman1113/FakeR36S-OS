@@ -1,6 +1,7 @@
 <?xml version="1.0"?>
 <gameList>
 	<game><path>./System Dashboard.sh</path><name>System Dashboard</name><sortname>1</sortname><desc>Live CPU, battery, memory, storage and temperature graphs. Performance mode (1.2 GHz) switch.</desc></game>
+	<game><path>./Screen Time.sh</path><name>Screen Time</name><sortname>1b</sortname><desc>How long you played each game: today, the week and hour by hour, like Screen Time on a Mac. Left/Right changes the day, X/Y switches games and categories.</desc></game>
 	<game><path>./Reader.sh</path><name>Reader</name><sortname>2</sortname><desc>KOReader: your books from the "read" folder on the card (EPUB, PDF, MOBI, CBZ...), on a cover dashboard. Night mode in the top menu. Select+Start closes it.</desc></game>
 	<game><path>./System Settings.sh</path><name>System Settings</name><sortname>3</sortname><desc>Brightness and volume.</desc></game>
 	<game><path>./Switch Audio Output.sh</path><name>Switch Audio Output</name><sortname>4</sortname><desc>Toggle speaker / headphones. Each output remembers its own volume. Also: FN + D-pad down.</desc></game>

@@ -1,0 +1,71 @@
+#!/bin/sh
+# fr-playtime: screen time per game, for the Screen Time app.
+#   fr-playtime begin <pid> <rom>   from fr-launch / fr-port (as player): <rom> is now playing,
+#                                   for as long as <pid> lives
+#   fr-playtime end                 the game returned to EmulationStation
+#   fr-playtime daemon              root, started by S96playtime
+# The daemon looks every 5 s and counts the time while the game is really running: its launcher
+# pid is alive, or appd's application cgroup still has something in it (ports like Celeste hand off
+# to appd, which kills the launcher they started from). Time asleep (/tmp/sleep-state) is not counted.
+# Only the daemon writes, every 30 s and when a game ends, so a power cut costs at most 30 s.
+#
+# HOME/.config/fakers36s/playtime.tsv, one line per local hour and game, tab separated:
+#   <local hour: seconds since 1970 in local time, a multiple of 3600>  <seconds played>  <system/rom file>
+# Local time is the RTC (UTC, kept by the battery) plus tz_offset_min from clock.conf; S01clock sets
+# the RTC and shifts these hours when the clock is corrected.
+NOW=/dev/shm/fr-nowplaying
+CFG=/home/player/.config/fakers36s
+DB=$CFG/playtime.tsv
+APPCG=/sys/fs/cgroup/appd/app/cgroup.procs
+TAB=$(printf '\t')
+
+up() { cut -d. -f1 /proc/uptime; }
+
+case $1 in
+begin)
+    pid=$2; rom=$3
+    [ -n "$pid" ] && [ -n "$rom" ] || exit 0
+    rel=$(basename "$(dirname "$rom")")/$(basename "$rom")
+    printf '%s\t%s\t%s\n' "$(up).$pid" "$pid" "$rel" > "$NOW.tmp" && mv -f "$NOW.tmp" "$NOW"
+    exit 0 ;;
+end)
+    rm -f "$NOW"
+    exit 0 ;;
+daemon) ;;
+*)  echo "usage: fr-playtime begin <pid> <rom> | end | daemon" >&2; exit 1 ;;
+esac
+
+# flush: add what has piled up to the current local hour of the game that is playing
+flush() {
+    [ -n "$cur" ] && [ "$pending" -gt 0 ] || return 0
+    tz=$(sed -n 's/^tz_offset_min=//p' "$CFG/clock.conf" 2>/dev/null)
+    hour=$(( ($(date +%s) + ${tz:-0} * 60) / 3600 * 3600 ))
+    mkdir -p "$CFG"; [ -f "$DB" ] || : > "$DB"
+    awk -F'\t' -v OFS='\t' -v h="$hour" -v r="$rel" -v d="$pending" '
+        NF >= 3 && $1 == h && $3 == r { $2 += d; hit = 1 }
+        NF >= 3 { print }
+        END { if (!hit) print h, d, r }' "$DB" > "$DB.tmp" && mv -f "$DB.tmp" "$DB"
+    pending=0
+}
+
+cur=; pending=0; last=$(up)
+while sleep 5; do
+    t=$(up); dt=$((t - last)); last=$t
+    [ "$dt" -gt 15 ] && dt=5            # back from suspend: uptime kept running, the player didn't
+
+    tok=
+    [ -r "$NOW" ] && IFS=$TAB read -r tok pid r < "$NOW"
+    if [ "$tok" != "$cur" ]; then        # a different game (or none): close the old one
+        flush
+        cur=$tok; rel=$r; pending=0
+    fi
+    [ -n "$cur" ] || continue
+
+    if kill -0 "$pid" 2>/dev/null || { read -r _p < "$APPCG"; } 2>/dev/null; then
+        [ -e /tmp/sleep-state ] || pending=$((pending + dt))
+        [ "$pending" -ge 30 ] && flush
+    else                                 # the game is gone without saying so
+        flush
+        rm -f "$NOW"; cur=
+    fi
+done

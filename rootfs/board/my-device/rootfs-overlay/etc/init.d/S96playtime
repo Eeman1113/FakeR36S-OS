@@ -1,0 +1,7 @@
+#!/bin/sh
+# S96playtime: start the screen time counter (fr-playtime daemon)
+case "$1" in
+    start | "") start-stop-daemon -S -b -q -x /usr/local/bin/fr-playtime -- daemon ;;
+    stop) killall fr-playtime 2>/dev/null ;;
+esac
+exit 0
