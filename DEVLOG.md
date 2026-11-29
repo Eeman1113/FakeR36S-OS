@@ -1259,3 +1259,11 @@ Counting is a small daemon. fr-launch and fr-port say which game started, and ev
 
 The surprise was the clock. I thought this board had no RTC because every log said 1970. It does have one, it runs on the battery, and it had been ticking since July. Nobody had ever set it. Now a set-clock file written from the computer sets it once at boot (and hwclock keeps it), and any play time logged before that gets moved onto the right days.
 
+#### swap · Room for Celeste
+
+*Eeman1113* · S02zram
+
+Celeste got a lot further today. With EmulationStation out of the way it had 457 MB free, found the gamepad, brought up OpenGL 2.1 on the Mali-400 and loaded every graphic in 13.5 seconds. Then the kernel killed it for running out of memory, right where I expected the wall to be.
+
+So the swap grows. zram goes from 256 to 512 MB. That number is only a cap, real RAM is used just for what's stored, compressed, so nothing is reserved up front. On top of that there's an optional swap file on the card, at a lower priority so zram always fills first. It only exists if a little flag file asks for it (.config/fakers36s/swapfile, holding the size in MB). It's created once at boot, and removed again if the flag goes away, so nobody else pays for Celeste's appetite.
+

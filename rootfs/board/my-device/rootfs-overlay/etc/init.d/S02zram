@@ -1,16 +1,41 @@
 #!/bin/sh
+# Swap: zram first (compressed RAM, fast), then an optional swap file on the card for big ports.
+# zram's disksize is only a cap on what it may hold uncompressed; RAM is used for what is actually
+# stored, compressed (zstd, typically 3x or better), so 512M doesn't reserve anything up front.
+# Swap file: only when HOME/.config/fakers36s/swapfile exists (its first line: size in MB, default
+# 512). Celeste needs it: its load peaks above what 512 MB of RAM plus zram can hold. It is created
+# once, at boot, as HOME/.swapfile, and used at low priority, so zram always fills first.
+FLAG=/home/player/.config/fakers36s/swapfile
+SWAPFILE=/home/player/.swapfile
+LOG=/home/player/.config/fakers36s/swap.log
 
 case "$1" in
   start)
     printf "Starting ZRAM swap... "
     echo zstd > /sys/block/zram0/comp_algorithm
-    echo 256M > /sys/block/zram0/disksize
+    echo 512M > /sys/block/zram0/disksize
     mkswap /dev/zram0 > /dev/null 2>&1 # Format as swap space
     swapon -p 100 /dev/zram0 # Enable with high priority
     echo "OK"
+    if [ -f "$FLAG" ]; then
+        mb=$(head -n 1 "$FLAG" | tr -cd 0-9); [ -n "$mb" ] || mb=512
+        have=$(( $(wc -c < "$SWAPFILE" 2>/dev/null || echo 0) / 1048576 ))
+        if [ "$have" -ne "$mb" ]; then
+            echo "$(date) creating ${mb} MB swap file" >> "$LOG"
+            rm -f "$SWAPFILE"
+            dd if=/dev/zero of="$SWAPFILE" bs=1M count="$mb" 2>> "$LOG" && sync
+            mkswap "$SWAPFILE" >> "$LOG" 2>&1
+        fi
+        swapon -p 10 "$SWAPFILE" >> "$LOG" 2>&1 \
+            && echo "$(date) swap file on: ${mb} MB" >> "$LOG" \
+            || echo "$(date) swapon failed for $SWAPFILE" >> "$LOG"
+    elif [ -f "$SWAPFILE" ]; then
+        rm -f "$SWAPFILE"   # switched off: give the space back
+    fi
     ;;
   stop)
     printf "Stopping ZRAM swap... "
+    swapoff "$SWAPFILE" 2>/dev/null
     swapoff /dev/zram0
     # free the memory allocated by ZRAM
     echo 1 > /sys/block/zram0/reset
