@@ -1,8 +1,9 @@
 #!/bin/sh
 # S01clock: set the clock from HOME/.config/fakers36s/set-clock ("<unix seconds> <tz offset in
 # minutes>", written from a computer). The A23's RTC runs on the battery and keeps time across
-# power-offs, it had just never been set, so once is enough. Screen time already recorded under the
-# old clock is moved by the same amount (to the nearest hour), so it lands on the right days.
+# power-offs, it had just never been set, so once is enough. Screen time recorded while the clock was
+# still unset (anything before 2025) is moved by the same amount, to the nearest hour, so it lands on
+# the right days; records that already carry a real date are left alone.
 CFG=/home/player/.config/fakers36s
 REQ=$CFG/set-clock
 case "$1" in start | "") ;; *) exit 0 ;; esac
@@ -18,7 +19,7 @@ echo "tz_offset_min=$tz" > "$CFG/clock.conf"
 shift=$(( (epoch - old + 1800) / 3600 * 3600 ))
 DB=$CFG/playtime.tsv
 if [ -s "$DB" ] && [ "$shift" -ne 0 ]; then
-    awk -F'\t' -v OFS='\t' -v s="$shift" 'NF >= 3 { $1 += s; print }' "$DB" > "$DB.tmp" && mv -f "$DB.tmp" "$DB"
+    awk -F'\t' -v OFS='\t' -v s="$shift" 'NF >= 3 { if ($1 < 1735689600) $1 += s; print }' "$DB" > "$DB.tmp" && mv -f "$DB.tmp" "$DB"
 fi
 echo "$(date -u) clock set (was $old, moved by $((epoch - old)) s, tz $tz min)" >> "$CFG/clock.log"
 exit 0
