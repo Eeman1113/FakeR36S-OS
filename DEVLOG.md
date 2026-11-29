@@ -1275,3 +1275,11 @@ With the clock finally set, the console showed it 5 and a half hours behind, and
 
 So now there's a timezones script: it lists the zones, and through doas it sets the zone and the clock. ES's TIMEZONE menu works with a small patch that swaps sudo for it. System Settings got a Date and Time section too: the live clock, a Region and City picker (Asia, then Kolkata, instead of scrolling through 489 zones), and buttons to nudge the clock by a minute or an hour, which also saves it to the RTC. The choice is kept on the card, because an OS update replaces /etc and would quietly put everything back to UTC. Screen Time and the play time counter follow the system time zone now, instead of their own offset file.
 
+#### nds · Nintendo DS
+
+*Eeman1113* · es_systems.cfg, .romdirs
+
+I didn't think this console could do DS. It can. DraStic has an old armv7 Linux build, and on two Cortex-A7s it runs HeartGold at full speed with room to spare: the intro ran at 188%. The first picture was striped and blue, which turned out to be DraStic never telling SDL its pixel format and leaving junk in the alpha byte, which this display actually uses. A small preload library fixes that, auto-saves like RetroArch does here, and will draw a proper one-screen layout. It lives in its own repo, FakeR36S-HeartGold.
+
+The OS side is just a Nintendo DS system in EmulationStation, launching whatever is installed in emus/drastic on the card. DraStic itself is closed source, so it isn't shipped here. Without it the system has no games and stays hidden.
+
